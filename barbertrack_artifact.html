@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BarberTrack Pro</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#0f0f0f;color:#fff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;font-size:15px}
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:#1a1a1a}
+::-webkit-scrollbar-thumb{background:#c9a84c;border-radius:3px}
+input,select,button{font-family:inherit}
+input[type=date],input[type=month],select{color-scheme:dark}
+#overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:40}
+#overlay.show{display:block}
+#app{display:flex;height:100vh;overflow:hidden}
+#sidebar{width:210px;background:#111;border-right:1px solid #2a2a2a;display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto}
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+#content{flex:1;overflow-y:auto;padding:24px 24px 60px}
+.brand{padding:20px 18px 16px;border-bottom:1px solid #2a2a2a}
+.brand-name{color:#c9a84c;font-weight:900;font-size:17px;letter-spacing:-.02em}
+.brand-tag{color:#4b5563;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.nav-btn{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;margin:2px 0;background:transparent;border:none;border-left:3px solid transparent;border-radius:0 8px 8px 0;color:#9ca3af;cursor:pointer;font-size:13px;text-align:left;transition:all .15s}
+.nav-btn:hover{background:rgba(201,168,76,.08);color:#c9a84c}
+.nav-btn.active{background:rgba(201,168,76,.15);border-left-color:#c9a84c;color:#c9a84c;font-weight:700}
+.nav-icon{font-size:16px;width:20px;text-align:center}
+.sfoot{padding:14px;color:#374151;font-size:10px;line-height:1.6;margin-top:auto}
+#mob-bar{display:none;align-items:center;justify-content:space-between;padding:12px 16px;background:#111;border-bottom:1px solid #2a2a2a;flex-shrink:0}
+#ham-btn{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;line-height:1;padding:2px 6px}
+@media(max-width:640px){
+  #sidebar{position:fixed;top:0;bottom:0;left:-220px;z-index:50;transition:left .27s ease;width:210px}
+  #sidebar.open{left:0}
+  #mob-bar{display:flex}
+  #content{padding:16px 14px 60px}
+}
+.card{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:12px;padding:18px}
+.mb14{margin-bottom:14px}.mb16{margin-bottom:16px}.mb18{margin-bottom:18px}.mb20{margin-bottom:20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:20px}
+.stat{background:#1a1a1a;border:1px solid #2a2a2a;border-radius:12px;padding:14px 16px}
+.stat-lbl{color:#9ca3af;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;margin-bottom:5px}
+.stat-val{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.stat-sub{color:#6b7280;font-size:11px;margin-top:3px}
+.sh{display:flex;align-items:center;gap:9px;margin-bottom:20px}
+.sh h2{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.sh-icon{font-size:24px}
+.fg{display:flex;flex-direction:column;gap:5px}
+label{color:#9ca3af;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em}
+input,select{background:#222;border:1px solid #333;border-radius:8px;padding:9px 11px;color:#fff;font-size:13px;outline:none;width:100%;transition:border-color .2s}
+input:focus,select:focus{border-color:#c9a84c}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.btn{border:none;border-radius:8px;padding:9px 16px;cursor:pointer;font-size:13px;font-weight:600;transition:opacity .15s}
+.btn:hover{opacity:.82}
+.btn-p{background:#c9a84c;color:#000}
+.btn-g{background:transparent;color:#fff;border:1px solid #2a2a2a}
+.btn-d{background:#ef4444;color:#fff}
+.rbtns{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-block;padding:2px 9px;border-radius:5px;font-size:11px;font-weight:600}
+.bg{background:rgba(201,168,76,.2);color:#c9a84c}
+.br{background:rgba(239,68,68,.2);color:#ef4444}
+.bgreen{background:rgba(34,197,94,.2);color:#22c55e}
+.bblue{background:rgba(96,165,250,.2);color:#60a5fa}
+.twrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{padding:9px 9px;text-align:left;color:#c9a84c;font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:.07em;white-space:nowrap;border-bottom:1px solid #2a2a2a}
+th.r,td.r{text-align:right}
+td{padding:9px 9px;font-size:13px;border-bottom:1px solid rgba(42,42,42,.5)}
+tr:nth-child(even) td{background:rgba(255,255,255,.013)}
+tfoot td{border-top:2px solid #2a2a2a;font-weight:700;background:transparent!important}
+.fbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:15px}
+.fb{background:#222;color:#9ca3af;border:none;border-radius:6px;padding:5px 13px;cursor:pointer;font-size:12px;font-weight:600;font-family:inherit;transition:all .15s}
+.fb.on{background:#c9a84c;color:#000}
+.prog-row{margin-bottom:13px}
+.prog-hd{display:flex;justify-content:space-between;margin-bottom:5px;font-size:13px}
+.prog-bg{background:#2a2a2a;border-radius:5px;height:5px}
+.prog-fill{border-radius:5px;height:5px;transition:width .4s ease}
+.del{background:none;border:none;color:#4b5563;cursor:pointer;font-size:17px;padding:2px 5px;border-radius:4px;transition:color .15s;line-height:1}
+.del:hover{color:#ef4444}
+.alert{border-radius:9px;padding:11px 14px;margin-bottom:16px;font-size:13px}
+.a-ok{background:rgba(34,197,94,.13);border:1px solid rgba(34,197,94,.3);color:#22c55e}
+.a-err{background:rgba(239,68,68,.13);border:1px solid rgba(239,68,68,.3);color:#ef4444}
+.a-info{background:rgba(201,168,76,.13);border:1px solid rgba(201,168,76,.3);color:#c9a84c}
+.ri{display:flex;gap:12px;align-items:flex-start;padding:12px;background:#0f0f0f;border-radius:10px;border:1px solid #2a2a2a;margin-bottom:9px}
+.rthumb{width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid #2a2a2a;flex-shrink:0}
+.rph{width:56px;height:56px;background:#222;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+.qgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:15px}
+.qcard{background:rgba(201,168,76,.1);border:1px solid rgba(201,168,76,.25);border-radius:10px;padding:14px 15px}
+.qlabel{color:#c9a84c;font-weight:800;font-size:13px;margin-bottom:5px}
+.qamt{font-size:19px;font-weight:800;margin-bottom:3px}
+.qdue{color:#9ca3af;font-size:11px}
+.qper{color:#6b7280;font-size:10px;margin-top:2px}
+.gold{color:#c9a84c}.green{color:#22c55e}.red{color:#ef4444}.muted{color:#9ca3af}.dim{color:#6b7280}
+.fw8{font-weight:800}
+.empty{padding:40px;text-align:center;color:#6b7280;font-size:14px}
+.ei{font-size:44px;margin-bottom:12px}
+.two-col{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;margin-bottom:18px}
+.three-col{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px}
+.tx-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;font-size:13px}
+.tx-sep{border-top:1px solid #2a2a2a}
+.tx-big{font-size:15px;font-weight:800;border-top:2px solid #2a2a2a;margin-top:4px;padding-top:10px}
+.dcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:13px;margin-bottom:22px}
+code{color:#c9a84c;font-size:12px}
+
+/* Daily Log */
+.daily-log-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.daily-log-header h3{font-size:15px;font-weight:800}
+.log-date{color:#6b7280;font-size:12px}
+.log-entry{display:flex;align-items:center;gap:12px;padding:10px 12px;background:#0f0f0f;border:1px solid #2a2a2a;border-radius:9px;margin-bottom:7px;animation:slideIn .2s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.log-num{width:28px;height:28px;background:rgba(201,168,76,.15);border:1px solid rgba(201,168,76,.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#c9a84c;flex-shrink:0}
+.log-info{flex:1;min-width:0}
+.log-svc{font-weight:700;font-size:13px}
+.log-client{color:#9ca3af;font-size:11px;margin-top:1px}
+.log-amt{font-weight:800;color:#22c55e;font-size:14px;white-space:nowrap}
+.log-tip{color:#6b7280;font-size:11px;margin-top:1px;text-align:right}
+.daily-total{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.2);border-radius:9px;margin-top:10px}
+.daily-total-lbl{font-size:12px;color:#9ca3af;font-weight:600;text-transform:uppercase;letter-spacing:.06em}
+.daily-total-amt{font-size:20px;font-weight:800;color:#c9a84c}
+
+/* To-Do styles */
+.todo-tabs{display:flex;gap:6px;margin-bottom:18px}
+.todo-tab{flex:1;padding:9px;border:none;border-radius:9px;cursor:pointer;font-size:13px;font-weight:700;font-family:inherit;transition:all .15s;text-align:center}
+.todo-tab.active{background:#c9a84c;color:#000}
+.todo-tab:not(.active){background:#1a1a1a;color:#9ca3af;border:1px solid #2a2a2a}
+.todo-tab:not(.active):hover{border-color:#c9a84c;color:#c9a84c}
+.daily-slots{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.daily-slot{background:#1a1a1a;border:2px dashed #2a2a2a;border-radius:12px;padding:16px;min-height:90px;display:flex;flex-direction:column;gap:8px;transition:border-color .2s}
+.daily-slot.filled{border-style:solid;border-color:#c9a84c}
+.daily-slot.done-slot{border-color:#22c55e;opacity:.7}
+.slot-num{font-size:10px;font-weight:700;color:#6b7280;text-transform:uppercase;letter-spacing:.06em}
+.slot-text{font-size:14px;font-weight:700;line-height:1.4;flex:1}
+.slot-cat{font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px}
+.slot-actions{display:flex;align-items:center;gap:7px;margin-top:4px}
+.chk{width:20px;height:20px;border:2px solid #2a2a2a;border-radius:6px;background:transparent;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .15s;font-size:12px}
+.chk:hover{border-color:#c9a84c}
+.chk.checked{background:#22c55e;border-color:#22c55e}
+.todo-item{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;background:#0f0f0f;border:1px solid #2a2a2a;border-radius:9px;margin-bottom:7px;transition:opacity .15s}
+.todo-item.done-item{opacity:.5}
+.todo-item.done-item .ti-text{text-decoration:line-through;color:#6b7280}
+.ti-text{flex:1;font-size:13px;line-height:1.5}
+.pick-list{max-height:280px;overflow-y:auto}
+.pick-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #2a2a2a;border-radius:8px;margin-bottom:6px;cursor:pointer;transition:all .15s;background:#0f0f0f}
+.pick-item:hover{border-color:#c9a84c;background:rgba(201,168,76,.06)}
+@media(max-width:500px){.daily-slots{grid-template-columns:1fr}}
+/* Calendar */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cal-hdr{text-align:center;font-size:10px;font-weight:700;color:#6b7280;padding:4px 0;text-transform:uppercase}
+.cal-day{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:38px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:600;color:#d1d5db;gap:2px;transition:all .15s;border:2px solid transparent}
+.cal-day:hover{background:rgba(201,168,76,.12);color:#c9a84c}
+.cal-day.cal-today{border-color:rgba(201,168,76,.5);color:#c9a84c}
+.cal-day.cal-sel{background:#c9a84c;color:#0a0a0a;border-color:#c9a84c}
+.cal-day.cal-sel:hover{background:#e0bc6a}
+.cal-dot{width:5px;height:5px;border-radius:50%;background:#c9a84c;flex-shrink:0}
+.cal-day.cal-sel .cal-dot{background:#0a0a0a}
+/* Recurring clients pill strip */
+.client-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.cpill{display:flex;align-items:center;gap:5px;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.25);border-radius:20px;padding:4px 10px 4px 6px;font-size:12px;font-weight:600;color:#22c55e}
+.cpill-av{width:20px;height:20px;border-radius:50%;background:rgba(34,197,94,.2);display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:800;color:#22c55e;text-transform:uppercase}
+</style>
+</head>
+<body>
+<div id="overlay" onclick="closeSb()"></div>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">
+      <div style="display:flex;align-items:center;gap:9px">
+        <span style="font-size:24px">✂️</span>
+        <div><div class="brand-name">BarberTrack</div><div class="brand-tag">Pro</div></div>
+      </div>
+    </div>
+    <nav id="nav" style="padding:10px 8px"></nav>
+    <div class="sfoot">Data stored locally in your browser.<br>No account needed.</div>
+  </aside>
+  <div id="main">
+    <header id="mob-bar">
+      <button id="ham-btn" onclick="openSb()">☰</button>
+      <span style="color:#c9a84c;font-weight:800;font-size:15px">✂️ BarberTrack Pro</span>
+      <div style="width:30px"></div>
+    </header>
+    <div id="content"></div>
+  </div>
+</div>
+
+<script>
+const TABS=[{id:'income',icon:'✂️',label:'Income Tracker'},{id:'expenses',icon:'🏠',label:'Living Expenses'},{id:'receipts',icon:'📸',label:'Write-Offs'},{id:'proj',icon:'📈',label:'Projection'},{id:'taxes',icon:'💰',label:'Tax Calculator'},{id:'todos',icon:'📅',label:'Schedule'},{id:'data',icon:'💾',label:'Data & Backup'}];
+const SVC=['Haircut','Haircut & Beard','Beard Trim','Line Up'];
+const ECATS=['Rent / Mortgage','Utilities','Groceries','Transportation','Gas','Health Insurance','Car Insurance','Life Insurance','Healthcare','Phone','Internet','Subscriptions','Clothing','Entertainment','Dining Out','Personal Care','Gym','Education','Childcare','Savings','Other'];
+const WCATS=['Supplies & Products','Equipment & Tools','Shop Rent','Education & Training','Marketing','Uniform & Clothing','Phone (Business %)','Software & Apps','Business Insurance','Transportation','Meals (50%)','Licenses & Fees','Other'];
+const BRK={single:[{mn:0,mx:11600,r:.10},{mn:11600,mx:47150,r:.12},{mn:47150,mx:100525,r:.22},{mn:100525,mx:191950,r:.24},{mn:191950,mx:243725,r:.32},{mn:243725,mx:609350,r:.35},{mn:609350,mx:1e9,r:.37}],married:[{mn:0,mx:23200,r:.10},{mn:23200,mx:94300,r:.12},{mn:94300,mx:201050,r:.22},{mn:201050,mx:383900,r:.24},{mn:383900,mx:487450,r:.32},{mn:487450,mx:731200,r:.35},{mn:731200,mx:1e9,r:.37}],hoh:[{mn:0,mx:16550,r:.10},{mn:16550,mx:63100,r:.12},{mn:63100,mx:100500,r:.22},{mn:100500,mx:191950,r:.24},{mn:191950,mx:243700,r:.32},{mn:243700,mx:609350,r:.35},{mn:609350,mx:1e9,r:.37}]};
+const STD={single:14600,married:29200,hoh:21900};
+const LS={get:(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let DB={income:LS.get('bt_income',[]),expenses:LS.get('bt_expenses',[]),receipts:LS.get('bt_receipts',[]),proj:LS.get('bt_proj',{ws:'',sp:'',tip:'',wp:'',goal:''}),tax:LS.get('bt_tax',{income:'',writeoffs:'',status:'single'}),todos:LS.get('bt_todos',{business:[],personal:[],daily:[]})};
+const persist=k=>LS.set('bt_'+k,DB[k]);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fmt=n=>'$'+parseFloat(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const today=()=>new Date().toISOString().slice(0,10);
+const wkS=()=>{const d=new Date();d.setDate(d.getDate()-d.getDay());return d.toISOString().slice(0,10)};
+const moS=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-01'};
+const curMo=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')};
+const esc=s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmtDate=d=>{if(!d)return '';const[y,m,dy]=d.split('-');const mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return `${mo[+m-1]} ${+dy}, ${y}`};
+let tab='income',iF='month',expMo=curMo(),rImg=null,dMsg=null,cDel=false,camStream=null,camErr=null,tdSect='business',picking=false,pickCat=null,calDate=today(),calMo=curMo();
+
+/* ── CLIENT HELPERS ─────────────────────────────── */
+function getClients(){
+  const map={};
+  DB.income.forEach(e=>{
+    const name=(e.client||'').trim();
+    if(!name)return;
+    if(!map[name])map[name]={name,visits:0};
+    map[name].visits++;
+  });
+  return Object.values(map);
+}
+function getRecurring(){return getClients().filter(c=>c.visits>=3)}
+function initials(name){return(name||'').split(' ').map(w=>w[0]||'').join('').slice(0,2).toUpperCase()||'?'}
+
+function buildNav(){document.getElementById('nav').innerHTML=TABS.map(t=>`<button class="nav-btn${tab===t.id?' active':''}" onclick="goTab('${t.id}')"><span class="nav-icon">${t.icon}</span>${t.label}</button>`).join('')}
+function goTab(id){tab=id;rImg=null;cDel=false;buildNav();draw()}
+function openSb(){document.getElementById('sidebar').classList.add('open');document.getElementById('overlay').classList.add('show')}
+function closeSb(){document.getElementById('sidebar').classList.remove('open');document.getElementById('overlay').classList.remove('show')}
+const sc=(l,v,c='#c9a84c',s='')=>`<div class="stat"><div class="stat-lbl">${l}</div><div class="stat-val" style="color:${c}">${v}</div>${s?`<div class="stat-sub">${s}</div>`:''}</div>`;
+const fg=(l,t,n,v='',x='')=>`<div class="fg"><label>${l}</label><input type="${t}" name="${n}" value="${esc(v)}" ${x}></div>`;
+const fsel=(l,n,opts,sel='')=>`<div class="fg"><label>${l}</label><select name="${n}">${opts.map(o=>typeof o==='string'?`<option value="${esc(o)}"${o===sel?' selected':''}>${esc(o)}</option>`:`<option value="${esc(o.v)}"${o.v===sel?' selected':''}>${esc(o.l)}</option>`).join('')}</select></div>`;
+const prow=(l,v,tot,c,p)=>`<div class="prog-row"><div class="prog-hd"><span>${esc(l)}</span><div style="display:flex;gap:8px">${p?`<span class="dim" style="font-size:11px">${p}</span>`:''}<span style="color:${c};font-weight:700">${fmt(v)}</span></div></div><div class="prog-bg"><div class="prog-fill" style="background:${c};width:${tot>0?Math.min(100,v/tot*100):0}%"></div></div></div>`;
+const iT=a=>a.reduce((x,e)=>({a:x.a+(+e.amount||0),t:x.t+(+e.tip||0),p:x.p+(+e.products||0)}),{a:0,t:0,p:0});
+const gr=t=>t.a+t.t+t.p;
+
+/* ── INCOME TAB ─────────────────────────────────── */
+function renderIncome(){
+  const now=today(),wk=wkS(),mo=moS();
+  const tD=iT(DB.income.filter(e=>e.date===now));
+  const tW=iT(DB.income.filter(e=>e.date>=wk));
+  const tM=iT(DB.income.filter(e=>e.date>=mo));
+  const fil=iF==='today'?DB.income.filter(e=>e.date===now):iF==='week'?DB.income.filter(e=>e.date>=wk):iF==='month'?DB.income.filter(e=>e.date>=mo):DB.income;
+  const tF=iT(fil);
+  const recurring=getRecurring();
+  const knownNames=getClients().map(c=>c.name);
+
+  /* today's log entries in order */
+  const todayEntries=DB.income.filter(e=>e.date===now);
+  const todayTotal=iT(todayEntries);
+
+  /* recurring pill strip */
+  const pillStrip=recurring.length===0?'':`
+<div style="margin-top:12px">
+  <div style="font-size:10px;font-weight:600;color:#9ca3af;text-transform:uppercase;letter-spacing:.07em;margin-bottom:7px">⭐ Recurring Clients (${recurring.length})</div>
+  <div class="client-pills">
+    ${recurring.map(c=>`<div class="cpill"><div class="cpill-av">${initials(c.name)}</div>${esc(c.name)} · ${c.visits}×</div>`).join('')}
+  </div>
+</div>`;
+
+  /* daily log */
+  const dailyLog=`
+<div class="card mb18">
+  <div class="daily-log-header">
+    <h3>📋 Today's Log</h3>
+    <span class="log-date">${fmtDate(now)}</span>
+  </div>
+  ${todayEntries.length===0
+    ?`<div style="text-align:center;padding:20px;color:#6b7280;font-size:13px">No services logged yet today.</div>`
+    :`${todayEntries.map((e,i)=>{
+      const tot=(+e.amount||0)+(+e.tip||0)+(+e.products||0);
+      const isRec=e.client&&recurring.some(r=>r.name===e.client.trim());
+      return`<div class="log-entry">
+        <div class="log-num">${i+1}</div>
+        <div class="log-info">
+          <div class="log-svc">${esc(e.service)}${isRec?' ⭐':''}</div>
+          <div class="log-client">${e.client?esc(e.client):'No name logged'}</div>
+        </div>
+        <div style="text-align:right">
+          <div class="log-amt">${fmt(tot)}</div>
+          ${(+e.tip||0)>0?`<div class="log-tip">tip ${fmt(e.tip)}</div>`:''}
+        </div>
+      </div>`;}).join('')}
+      <div class="daily-total">
+        <div>
+          <div class="daily-total-lbl">Today's Total</div>
+          <div style="color:#6b7280;font-size:11px;margin-top:2px">${todayEntries.length} service${todayEntries.length!==1?'s':''}</div>
+        </div>
+        <div class="daily-total-amt">${fmt(gr(todayTotal))}</div>
+      </div>`}
+</div>`;
+
+  return`<div class="sh"><span class="sh-icon">✂️</span><h2>Daily Income Tracker</h2></div>
+<div class="stats">
+  ${sc('Today',fmt(gr(tD)),'#c9a84c',tD.a>0?DB.income.filter(e=>e.date===now).length+' services':' ')}
+  ${sc('This Week',fmt(gr(tW)),'#c9a84c',DB.income.filter(e=>e.date>=wk).length+' services')}
+  ${sc('This Month',fmt(gr(tM)),'#c9a84c',DB.income.filter(e=>e.date>=mo).length+' services')}
+  ${sc('Tips (Month)',fmt(tM.t),'#22c55e')}
+  ${sc('Recurring Clients',recurring.length,'#a78bfa',recurring.length===1?'regular client':'regular clients')}
+</div>
+
+<datalist id="known-clients">${knownNames.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+
+<div class="card mb18">
+  <div class="fw8 mb14" style="font-size:15px">Log a Service</div>
+  <form id="inc-form">
+    <div class="fgrid">
+      ${fg('Date','date','date',today())}
+      <div class="fg"><label>Client Name</label><input type="text" name="client" placeholder="e.g. Marcus J." autocomplete="off" list="known-clients"></div>
+      ${fsel('Service','service',SVC,'Haircut')}
+
+      ${fg('Amount $','number','amount','','placeholder="0.00" min="0" step="0.01" required')}
+      ${fg('Tip $','number','tip','','placeholder="0.00" min="0" step="0.01"')}
+      ${fg('Products $','number','products','','placeholder="0.00" min="0" step="0.01"')}
+    </div>
+    <button class="btn btn-p" type="submit">＋ Add Service</button>
+  </form>
+  ${pillStrip}
+</div>
+
+${dailyLog}
+
+<div class="card">
+  <div class="fbar">
+    ${[['today','Today'],['week','This Week'],['month','This Month'],['all','All Time']].map(([v,l])=>`<button class="fb${iF===v?' on':''}" onclick="setIF('${v}')">${l}</button>`).join('')}
+    <span class="dim" style="font-size:12px;margin-left:auto">${fil.length} entries</span>
+  </div>
+  <div class="twrap"><table>
+    <thead><tr><th>Date</th><th>Client</th><th>Service</th><th class="r">Amount</th><th class="r">Tip</th><th class="r">Products</th><th class="r">Total</th><th></th></tr></thead>
+    <tbody>
+    ${fil.length===0
+      ?`<tr><td colspan="8"><div class="empty"><div class="ei">✂️</div>No entries yet.</div></td></tr>`
+      :[...fil].reverse().map(e=>{
+        const tot=(+e.amount||0)+(+e.tip||0)+(+e.products||0);
+        const isRec=e.client&&recurring.some(r=>r.name===e.client.trim());
+        return`<tr>
+          <td class="muted">${esc(e.date)}</td>
+          <td>${e.client?`${esc(e.client)}${isRec?' ⭐':''}`:' — '}</td>
+          <td><span class="badge bg">${esc(e.service)}</span></td>
+          <td class="r">${fmt(e.amount)}</td>
+          <td class="r green">${fmt(e.tip)}</td>
+          <td class="r">${fmt(e.products)}</td>
+          <td class="r fw8">${fmt(tot)}</td>
+          <td style="text-align:center"><button class="del" onclick="dI('${e.id}')">✕</button></td>
+        </tr>`;}).join('')}
+    </tbody>
+    ${fil.length>0?`<tfoot><tr><td colspan="3" style="color:#c9a84c;font-size:10px;text-transform:uppercase;letter-spacing:.07em">Totals</td><td class="r">${fmt(tF.a)}</td><td class="r green">${fmt(tF.t)}</td><td class="r">${fmt(tF.p)}</td><td class="r gold">${fmt(gr(tF))}</td><td></td></tr></tfoot>`:''}
+  </table></div>
+</div>`;
+}
+function bindIncome(){
+  document.getElementById('inc-form').addEventListener('submit',e=>{
+    e.preventDefault();
+    const f=new FormData(e.target);
+    DB.income.push({id:uid(),date:f.get('date'),client:(f.get('client')||'').trim(),service:f.get('service'),amount:f.get('amount'),tip:f.get('tip')||'0',products:f.get('products')||'0'});
+    persist('income');
+    e.target.reset();
+    e.target.querySelector('[name=date]').value=today();
+    draw();
+  });
+}
+function setIF(v){iF=v;draw()}
+function dI(id){DB.income=DB.income.filter(e=>e.id!==id);persist('income');draw()}
+
+/* ── EXPENSES TAB ───────────────────────────────── */
+function renderExpenses(){
+  const mo=DB.expenses.filter(e=>e.date&&e.date.startsWith(expMo));
+  const tot=mo.reduce((s,e)=>s+(+e.amount||0),0);
+  const cat=ECATS.map(c=>({c,t:mo.filter(e=>e.category===c).reduce((s,e)=>s+(+e.amount||0),0)})).filter(x=>x.t>0).sort((a,b)=>b.t-a.t);
+  return`<div class="sh"><span class="sh-icon">🏠</span><h2>Living Expense Tracker</h2></div>
+<div class="stats">${sc('Monthly Total',fmt(tot),'#ef4444',mo.length+' transactions')}${sc('Daily Avg',fmt(tot/30),'#9ca3af')}${sc('Categories',cat.length,'#fff')}${sc('Top Category',cat[0]?.c||'—','#c9a84c')}</div>
+<div style="margin-bottom:16px;max-width:200px"><div class="fg"><label>Viewing Month</label><input type="month" id="exp-mo" value="${expMo}"></div></div>
+<div class="card mb18"><div class="fw8 mb14" style="font-size:15px">Add Expense</div><form id="exp-form"><div class="fgrid">${fg('Date','date','date',today())}${fsel('Category','category',ECATS,'Rent / Mortgage')}${fg('Description','text','desc','','placeholder="e.g. Electric bill"')}${fg('Amount $','number','amount','','placeholder="0.00" min="0" step="0.01" required')}</div><button class="btn btn-p" type="submit">＋ Add Expense</button></form></div>
+${cat.length>0?`<div class="card mb18"><div class="fw8 mb16" style="font-size:15px">Breakdown — ${expMo}</div>${cat.map(({c,t})=>prow(c,t,tot,'#ef4444',tot>0?(t/tot*100).toFixed(1)+'%':'')).join('')}<div style="border-top:1px solid #2a2a2a;padding-top:12px;margin-top:7px;display:flex;justify-content:space-between;font-weight:800;font-size:16px"><span>Total</span><span class="red">${fmt(tot)}</span></div></div>`:''}
+<div class="card"><div class="twrap"><table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th class="r">Amount</th><th></th></tr></thead><tbody>
+${mo.length===0?`<tr><td colspan="5"><div class="empty"><div class="ei">🏠</div>No expenses for ${expMo}.</div></td></tr>`:[...mo].reverse().map(e=>`<tr><td class="muted">${esc(e.date)}</td><td><span class="badge br">${esc(e.category)}</span></td><td class="muted">${e.desc?esc(e.desc):'—'}</td><td class="r fw8 red">${fmt(e.amount)}</td><td style="text-align:center"><button class="del" onclick="dE('${e.id}')">✕</button></td></tr>`).join('')}
+</tbody></table></div></div>`;
+}
+function bindExpenses(){document.getElementById('exp-mo').addEventListener('change',e=>{expMo=e.target.value;draw()});document.getElementById('exp-form').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);DB.expenses.push({id:uid(),date:f.get('date'),category:f.get('category'),desc:f.get('desc'),amount:f.get('amount')});persist('expenses');e.target.reset();e.target.querySelector('[name=date]').value=today();draw()});}
+function dE(id){DB.expenses=DB.expenses.filter(e=>e.id!==id);persist('expenses');draw()}
+
+/* ── RECEIPTS TAB ───────────────────────────────── */
+function stopCamera(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null;}}
+function openCam(){camErr=null;rImg='cam';draw();}
+function capturePhoto(){
+  const v=document.getElementById('cam-video');
+  if(!v)return;
+  const c=document.createElement('canvas');
+  c.width=v.videoWidth||640;c.height=v.videoHeight||480;
+  c.getContext('2d').drawImage(v,0,0);
+  rImg=c.toDataURL('image/jpeg',0.88);
+  stopCamera();draw();
+}
+function cancelCam(){stopCamera();rImg=null;camErr=null;draw();}
+
+function renderReceipts(){
+  const totW=DB.receipts.reduce((s,r)=>s+(+r.amount||0),0);
+  const cat=WCATS.map(c=>({c,t:DB.receipts.filter(r=>r.category===c).reduce((s,r)=>s+(+r.amount||0),0)})).filter(x=>x.t>0).sort((a,b)=>b.t-a.t);
+
+  let captureArea='';
+  if(rImg===null){
+    captureArea=`<div style="text-align:center;padding:20px 0">
+      <div style="font-size:48px;margin-bottom:12px">🧾</div>
+      <p class="muted mb16" style="line-height:1.7">Snap a photo of your receipt or enter manually.</p>
+      <div class="rbtns" style="justify-content:center">
+        <button class="btn btn-p" style="font-size:14px;padding:10px 20px" onclick="openCam()">📷 Use Camera</button>
+        <input type="file" id="rc-fil" accept="image/*" style="display:none">
+        <button class="btn btn-g" onclick="document.getElementById('rc-fil').click()">📁 Upload Photo</button>
+        <button class="btn btn-g" onclick="rImg='none';draw()">✏️ Manual Entry</button>
+      </div>
+      ${camErr?`<div class="alert a-err" style="margin-top:14px;text-align:left">${camErr} — use Upload Photo instead.</div>`:''}
+    </div>`;
+  } else if(rImg==='cam'){
+    captureArea=`<div style="text-align:center">
+      <div style="position:relative;border-radius:10px;overflow:hidden;background:#000;margin-bottom:12px;max-height:300px">
+        <video id="cam-video" autoplay playsinline muted style="width:100%;max-height:300px;display:block;object-fit:cover"></video>
+        <div style="position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#c9a84c,transparent,#c9a84c);animation:scan 2s linear infinite"></div>
+      </div>
+      <div class="rbtns" style="justify-content:center">
+        <button class="btn btn-p" style="font-size:22px;padding:12px 32px;border-radius:50px" onclick="capturePhoto()">📸</button>
+        <button class="btn btn-g" onclick="cancelCam()">✕ Cancel</button>
+      </div>
+      <p class="dim" style="font-size:11px;margin-top:10px">Point at your receipt and tap 📸 to capture</p>
+    </div>
+    <style>@keyframes scan{0%{opacity:.3}50%{opacity:1}100%{opacity:.3}}</style>`;
+  } else {
+    const hasImg=rImg&&rImg!=='none';
+    captureArea=`<div class="fw8 mb14" style="font-size:15px">Tag This Write-Off</div>
+    ${hasImg?`<div style="text-align:center;margin-bottom:15px">
+      <img src="${rImg}" style="max-height:180px;max-width:100%;border-radius:9px;border:1px solid #2a2a2a;object-fit:contain">
+      <div style="margin-top:8px"><button class="btn btn-g" style="font-size:12px;padding:5px 12px" onclick="stopCamera();rImg=null;draw()">↩ Retake</button></div>
+    </div>`:''}
+    <form id="rc-form">
+      <div class="fgrid">
+        ${fg('Amount $','number','amount','','placeholder="0.00" min="0" step="0.01" required')}
+        ${fsel('Category','category',WCATS,'Supplies & Products')}
+        ${fg('Description','text','desc','','placeholder="What was purchased?"')}
+      </div>
+      <div class="rbtns">
+        <button class="btn btn-p" type="submit">💾 Save Write-Off</button>
+        <button class="btn btn-g" type="button" onclick="stopCamera();rImg=null;draw()">Cancel</button>
+      </div>
+    </form>`;
+  }
+
+  return`<div class="sh"><span class="sh-icon">📸</span><h2>Receipt Scanner &amp; Write-Offs</h2></div>
+<div class="stats">${sc('Total Write-Offs',fmt(totW),'#22c55e',DB.receipts.length+' receipts')}${sc('Est. Tax Savings',fmt(totW*.25),'#c9a84c','~25% rate')}${sc('Categories',cat.length,'#9ca3af')}</div>
+<div class="card mb18">${captureArea}</div>
+${cat.length>0?`<div class="card mb18"><div class="fw8 mb14" style="font-size:15px">Breakdown</div>${cat.map(({c,t})=>prow(c,t,totW,'#22c55e',totW>0?(t/totW*100).toFixed(1)+'%':'')).join('')}</div>`:''}
+${DB.receipts.length>0?`<div class="card"><div class="fw8 mb14" style="font-size:15px">All Write-Offs (${DB.receipts.length})</div>${[...DB.receipts].reverse().map(r=>`<div class="ri">${r.img&&r.img!=='none'?`<img src="${r.img}" class="rthumb" alt="Receipt">`:`<div class="rph">🧾</div>`}<div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span class="fw8 green" style="font-size:16px">${fmt(r.amount)}</span><span class="dim" style="font-size:11px">${esc(r.date||'')}</span></div><span class="badge bgreen">${esc(r.category)}</span>${r.desc?`<div class="muted" style="font-size:12px;margin-top:6px">${esc(r.desc)}</div>`:''}</div><button class="del" onclick="dR('${r.id}')">✕</button></div>`).join('')}</div>`:''}`;
+}
+function bindReceipts(){
+  /* live camera start */
+  if(rImg==='cam'){
+    const v=document.getElementById('cam-video');
+    if(v&&navigator.mediaDevices?.getUserMedia){
+      navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}})
+        .then(s=>{camStream=s;v.srcObject=s;v.play();})
+        .catch(err=>{
+          stopCamera();rImg=null;
+          camErr='Camera access was denied';
+          draw();
+        });
+    } else {
+      rImg=null;camErr='Camera not available on this device/browser';draw();
+    }
+  }
+  /* file upload fallback */
+  const fil=document.getElementById('rc-fil');
+  if(fil)fil.addEventListener('change',e=>{
+    const file=e.target.files[0];if(!file)return;
+    const reader=new FileReader();
+    reader.onload=ev=>{rImg=ev.target.result;draw();};
+    reader.readAsDataURL(file);e.target.value='';
+  });
+  /* save form */
+  const form=document.getElementById('rc-form');
+  if(form)form.addEventListener('submit',e=>{
+    e.preventDefault();const f=new FormData(e.target);
+    DB.receipts.push({id:uid(),date:today(),amount:f.get('amount'),category:f.get('category'),desc:f.get('desc'),img:rImg==='none'?null:rImg});
+    persist('receipts');rImg=null;draw();
+  });
+}
+function dR(id){DB.receipts=DB.receipts.filter(r=>r.id!==id);persist('receipts');draw()}
+
+/* ── PROJECTION TAB ─────────────────────────────── */
+function cP(dws,dsp,dtip,dwp){const ws=(+DB.proj.ws||0)+(+dws||0),sp=(+DB.proj.sp||0)+(+dsp||0),tip=(+DB.proj.tip||0)+(+dtip||0),wp=(+DB.proj.wp||0)+(+dwp||0);const s=ws*sp*52,t=ws*tip*52,p=wp*52,tot=s+t+p;return{ws,sp,tip,wp,s,t,p,tot,mo:tot/12,wk:tot/52,cuts:ws*52}}
+function renderProj(){
+  const pr=cP();
+  const goal=+DB.proj.goal||75000;
+  const MILES=[{v:30000,icon:'🌱',label:'Starting Out',hint:'Build your client base'},{v:50000,icon:'📈',label:'Growing',hint:'Fill your schedule'},{v:75000,icon:'⭐',label:'Established',hint:'Loyal clients + premium prices'},{v:100000,icon:'💎',label:'Thriving',hint:'Chair at full capacity'},{v:150000,icon:'👑',label:'Elite',hint:'Multiple revenue streams'}];
+  const pct=Math.min(100,pr.tot>0?pr.tot/150000*100:0).toFixed(1);
+  const rpc=(pr.sp+pr.tip)*52;
+  const nw=rpc>0&&goal>pr.wp*52?Math.ceil((goal-pr.wp*52)/rpc):null;
+  const nextMile=MILES.find(m=>pr.tot<m.v);
+  const SCEN=[{label:'Current',v:pr.tot,base:true},{label:'+5 clients/wk',v:cP(5).tot},{label:'+10 clients/wk',v:cP(10).tot},{label:'+$5 per service',v:cP(0,5).tot},{label:'+$3 avg tip',v:cP(0,0,3).tot},{label:'+$5 svc & +$3 tip',v:cP(0,5,3).tot}];
+  const mileCards=MILES.map(m=>{const ach=pr.tot>=m.v,isNext=nextMile&&m.v===nextMile.v;return`<div style="flex-shrink:0;background:${ach?'rgba(201,168,76,.1)':isNext?'rgba(201,168,76,.04)':'#0f0f0f'};border:1px solid ${ach?'rgba(201,168,76,.4)':isNext?'rgba(201,168,76,.18)':'#2a2a2a'};border-radius:12px;padding:13px 11px;min-width:115px;text-align:center"><div style="font-size:22px;margin-bottom:5px">${m.icon}</div><div style="font-size:10px;font-weight:700;color:${ach?'#c9a84c':isNext?'#9ca3af':'#4b5563'};text-transform:uppercase;letter-spacing:.05em;margin-bottom:2px">${m.label}</div><div style="font-size:14px;font-weight:800;color:${ach?'#fff':isNext?'#6b7280':'#374151'};margin:3px 0">${fmt(m.v)}/yr</div><div style="font-size:10px;color:#6b7280;line-height:1.3;margin-bottom:7px">${m.hint}</div><div style="font-size:10px;font-weight:700;color:${ach?'#22c55e':isNext?'#c9a84c':'#4b5563'}">${ach?'✓ Achieved':pr.tot>0?'+'+fmt(m.v-pr.tot)+' away':'—'}</div></div>`}).join('');
+  const trackDots=MILES.map(m=>`<div style="position:absolute;top:50%;left:${(m.v/150000*100).toFixed(1)}%;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:50%;background:${pr.tot>=m.v?'#c9a84c':'#1a1a1a'};border:2px solid ${pr.tot>=m.v?'#c9a84c':'#374151'};z-index:1"></div>`).join('');
+  return`<div class="sh"><span class="sh-icon">📈</span><h2>Yearly Income Projection</h2></div>
+<div class="card mb18"><div class="fw8 mb14" style="font-size:15px">Your Weekly Averages</div><div class="fgrid" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))"><div class="fg"><label>Services Per Week</label><input type="number" id="p-ws" value="${esc(DB.proj.ws)}" placeholder="e.g. 30" min="0"></div><div class="fg"><label>Avg Service Price $</label><input type="number" id="p-sp" value="${esc(DB.proj.sp)}" placeholder="e.g. 35.00" min="0" step="0.01"></div><div class="fg"><label>Avg Tip Per Service $</label><input type="number" id="p-tip" value="${esc(DB.proj.tip)}" placeholder="e.g. 8.00" min="0" step="0.01"></div><div class="fg"><label>Weekly Products $</label><input type="number" id="p-wp" value="${esc(DB.proj.wp)}" placeholder="e.g. 100" min="0" step="0.01"></div></div></div>
+${pr.tot>0?`<div class="stats">${sc('Annual Services',fmt(pr.s),'#c9a84c',pr.cuts.toLocaleString()+' cuts/yr')}${sc('Annual Tips',fmt(pr.t),'#22c55e')}${sc('Annual Products',fmt(pr.p),'#60a5fa')}${sc('Total Annual',fmt(pr.tot),'#c9a84c','Gross Income')}</div><div class="card mb18"><div class="fw8 mb16" style="font-size:15px">Breakdown</div><div class="three-col">${[['Weekly',pr.wk],['Monthly',pr.mo],['Annual',pr.tot]].map(([l,v])=>`<div style="text-align:center;background:#0f0f0f;border-radius:10px;padding:13px"><div class="stat-lbl">${l}</div><div class="gold fw8" style="font-size:19px">${fmt(v)}</div></div>`).join('')}</div>${[['Services',pr.s,'#c9a84c'],['Tips',pr.t,'#22c55e'],['Products',pr.p,'#60a5fa']].map(([l,v,c])=>prow(l,v,pr.tot,c,pr.tot>0?(v/pr.tot*100).toFixed(1)+'%':'')).join('')}</div>`:`<div class="card mb18"><div class="empty"><div class="ei">📊</div>Fill in your weekly averages above to see your projection.</div></div>`}
+<div class="card mb18"><div class="fw8 mb14" style="font-size:15px">🗺️ Scaling Road Map</div>
+${pr.tot>0?`<div style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;font-size:10px;color:#6b7280;margin-bottom:6px"><span>$0</span><span style="color:#c9a84c;font-weight:700">${fmt(pr.tot)}/yr — you are here</span><span>$150k</span></div><div style="position:relative;height:8px;background:#1a1a1a;border-radius:4px"><div style="position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#22c55e,#c9a84c);border-radius:4px;width:${pct}%"></div>${trackDots}</div></div>`:'<div class="muted" style="font-size:12px;margin-bottom:12px">Enter your weekly averages above to see your position on the road map.</div>'}
+<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:4px">${mileCards}</div></div>
+${pr.tot>0?`<div class="card mb18"><div class="fw8 mb14" style="font-size:15px">📊 What-If Scenarios</div><p class="muted mb12" style="font-size:12px">See how small changes compound into big income differences.</p><div class="twrap"><table><thead><tr><th>Scenario</th><th class="r">Annual</th><th class="r">vs Now</th></tr></thead><tbody>${SCEN.map(s=>`<tr style="${s.base?'background:rgba(201,168,76,.06)':''}"><td style="font-size:12px;font-weight:${s.base?'700':'400'};color:${s.base?'#c9a84c':'#d1d5db'}">${s.base?'▶ Current':s.label}</td><td class="r fw8 green">${fmt(s.v)}</td><td class="r" style="font-size:12px;color:${s.v===pr.tot?'#6b7280':'#22c55e'}">${s.v===pr.tot?'—':'+'+fmt(s.v-pr.tot)}</td></tr>`).join('')}</tbody></table></div></div>
+<div class="card"><div class="fw8 mb12" style="font-size:15px">🎯 Goal Calculator</div><p class="muted mb14" style="font-size:12px;line-height:1.7">Enter a target income and see exactly how many services per week you need at your current rates.</p><div style="display:flex;gap:8px;align-items:center;margin-bottom:14px"><span class="muted" style="font-size:12px">Target $</span><input type="number" id="p-goal" value="${esc(DB.proj.goal||75000)}" placeholder="75000" min="0" step="1000" style="flex:1"><span class="muted" style="font-size:12px">/year</span></div>${nw!==null?`<div style="background:rgba(201,168,76,.08);border:1px solid rgba(201,168,76,.25);border-radius:10px;padding:16px;text-align:center"><div class="muted" style="font-size:11px;margin-bottom:5px">To earn ${fmt(goal)}/year at your current prices</div><div class="gold fw8" style="font-size:32px">${nw}</div><div class="muted" style="font-size:12px">services / week</div>${nw>pr.ws&&pr.ws>0?`<div style="margin-top:8px;font-size:12px;color:#9ca3af">That's <strong style="color:#c9a84c">+${nw-pr.ws} more</strong> than your current ${pr.ws}/wk</div>`:''}${nw<=pr.ws&&pr.ws>0?`<div class="alert a-ok" style="margin:10px 0 0;font-size:13px;font-weight:700">🎉 You're already on track at ${pr.ws} services/week!</div>`:''}</div>`:`<div style="text-align:center;padding:12px;color:#6b7280;font-size:13px">Enter your service price &amp; tip above to calculate.</div>`}</div>`:''}`;
+}
+function bindProj(){[{id:'p-ws',k:'ws'},{id:'p-sp',k:'sp'},{id:'p-tip',k:'tip'},{id:'p-wp',k:'wp'},{id:'p-goal',k:'goal'}].forEach(({id,k})=>{const el=document.getElementById(id);if(el)el.addEventListener('input',e=>{DB.proj[k]=e.target.value;persist('proj');draw()})})}
+
+/* ── TAX TAB ────────────────────────────────────── */
+function cF(taxable,status){let tax=0,det=[];for(const{mn,mx,r}of BRK[status]){if(taxable<=mn)break;const chunk=Math.min(taxable-mn,mx-mn);tax+=chunk*r;if(chunk>0)det.push({r,chunk,t:chunk*r})}return{tax,det}}
+function renderTaxes(){const pr=cP();const woT=DB.receipts.reduce((s,r)=>s+(+r.amount||0),0);const iV=DB.tax.income||(pr.tot>0?pr.tot.toFixed(2):'');const wV=DB.tax.writeoffs||(woT>0?woT.toFixed(2):'');const st=DB.tax.status||'single';const inc=+iV||0,wo=+wV||0;const seT=inc*.9235*.153,seD=seT*.5,sD=STD[st];const agi=Math.max(0,inc-seD-wo);const tI=Math.max(0,agi-sD);const{tax:fedT,det}=cF(tI,st);const tot=seT+fedT,eff=inc>0?(tot/inc*100):0,qtr=tot/4;const sL=st==='single'?'Single':st==='married'?'Married Filing Jointly':'Head of Household';
+return`<div class="sh"><span class="sh-icon">💰</span><h2>Tax Projection Calculator</h2></div>
+${(pr.tot>0||woT>0)?`<div class="alert a-info">✨ Auto-filled from your Projection &amp; Write-Off data — edit below as needed.</div>`:''}
+<div class="card mb18"><div class="fw8 mb14" style="font-size:15px">Tax Inputs</div><div class="fgrid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))"><div class="fg"><label>Projected Annual Income $</label><input type="number" id="t-inc" value="${esc(iV)}" placeholder="0.00" min="0" step="0.01"></div><div class="fg"><label>Total Write-Offs $</label><input type="number" id="t-wo" value="${esc(wV)}" placeholder="0.00" min="0" step="0.01"></div><div class="fg"><label>Filing Status</label><select id="t-st"><option value="single"${st==='single'?' selected':''}>Single</option><option value="married"${st==='married'?' selected':''}>Married Filing Jointly</option><option value="hoh"${st==='hoh'?' selected':''}>Head of Household</option></select></div></div></div>
+${inc>0?`<div class="stats" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">${sc('Gross',fmt(inc),'#fff')}${sc('Taxable',fmt(tI),'#c9a84c','After deductions')}${sc('SE Tax',fmt(seT),'#ef4444')}${sc('Federal',fmt(fedT),'#ef4444')}${sc('Total Owed',fmt(tot),'#ef4444')}${sc('Eff. Rate',eff.toFixed(1)+'%',eff>28?'#ef4444':'#c9a84c')}</div>
+<div class="two-col"><div class="card"><div class="fw8 mb14" style="font-size:15px">Income Reduction Waterfall</div><div class="tx-row"><span class="fw8">Gross Income</span><span class="fw8">${fmt(inc)}</span></div><div class="tx-row"><span class="muted">− ½ SE Tax Deduction</span><span class="green">-${fmt(seD)}</span></div><div class="tx-row"><span class="muted">− Business Write-Offs</span><span class="green">-${fmt(wo)}</span></div><div class="tx-row tx-sep"><span class="fw8">= AGI</span><span class="fw8 gold">${fmt(agi)}</span></div><div class="tx-row"><span class="muted">− Standard Deduction (${sL})</span><span class="green">-${fmt(sD)}</span></div><div class="tx-row tx-sep"><span class="fw8">= Taxable Income</span><span class="fw8 gold">${fmt(tI)}</span></div></div>
+<div class="card"><div class="fw8 mb14" style="font-size:15px">Tax Breakdown</div><div class="tx-row"><span class="fw8">Self-Employment Tax (15.3%)</span><span class="fw8 red">${fmt(seT)}</span></div><div class="stat-lbl" style="margin:11px 0 6px">Federal Brackets</div>${det.length===0?`<div class="dim" style="font-size:12px">No federal income tax at this income level.</div>`:det.map(({r,chunk,t})=>`<div style="display:flex;justify-content:space-between;padding:6px 0;font-size:12px;border-bottom:1px solid rgba(42,42,42,.45)"><span class="dim">${(r*100).toFixed(0)}% on ${fmt(chunk)}</span><span>${fmt(t)}</span></div>`).join('')}<div class="tx-row tx-sep"><span class="fw8">Federal Income Tax</span><span class="fw8 red">${fmt(fedT)}</span></div><div class="tx-row tx-big"><span>Total Tax Owed</span><span class="red">${fmt(tot)}</span></div></div></div>
+<div class="card"><div class="fw8" style="font-size:15px;margin-bottom:5px">📅 Quarterly Estimated Taxes</div><p class="muted mb14" style="font-size:12px">Pay 4× per year to avoid IRS underpayment penalties.</p><div class="qgrid">${[['Q1','April 15','Jan–Mar'],['Q2','June 16','Apr–May'],['Q3','Sept 15','Jun–Aug'],['Q4','Jan 15','Sep–Dec']].map(([q,due,per])=>`<div class="qcard"><div class="qlabel">${q}</div><div class="qamt">${fmt(qtr)}</div><div class="qdue">Due: ${due}</div><div class="qper">${per}</div></div>`).join('')}</div><div style="background:#0f0f0f;border:1px solid #2a2a2a;border-radius:8px;padding:11px 14px;font-size:11px;color:#6b7280;line-height:1.7;margin-top:5px">⚠️ <strong style="color:#9ca3af">Disclaimer:</strong> Estimates based on approximate 2024 IRS brackets. Consult a CPA for personalized advice.</div></div>`:`<div class="card"><div class="empty"><div class="ei">🧮</div>Enter your projected annual income above to see your tax estimate.</div></div>`}`}
+function bindTaxes(){const ti=document.getElementById('t-inc'),tw=document.getElementById('t-wo'),ts=document.getElementById('t-st');if(ti)ti.addEventListener('input',e=>{DB.tax.income=e.target.value;persist('tax');draw()});if(tw)tw.addEventListener('input',e=>{DB.tax.writeoffs=e.target.value;persist('tax');draw()});if(ts)ts.addEventListener('change',e=>{DB.tax.status=e.target.value;persist('tax');draw()})}
+
+/* ── DATA TAB ───────────────────────────────────── */
+function renderData(){
+  const tI=DB.income.reduce((s,e)=>s+(+e.amount||0)+(+e.tip||0)+(+e.products||0),0);
+  const tW=DB.receipts.reduce((s,r)=>s+(+r.amount||0),0);
+  const allClients=getClients();
+  const recurring=getRecurring();
+  const yrs=[...new Set([...DB.income.map(e=>e.date?.slice(0,4)),...DB.expenses.map(e=>e.date?.slice(0,4))].filter(Boolean))].sort().reverse();
+  const yR=yrs.map(y=>{const g=DB.income.filter(e=>e.date?.startsWith(y)).reduce((s,e)=>s+(+e.amount||0)+(+e.tip||0)+(+e.products||0),0);const x=DB.expenses.filter(e=>e.date?.startsWith(y)).reduce((s,e)=>s+(+e.amount||0),0);return{y,svcs:DB.income.filter(e=>e.date?.startsWith(y)).length,g,x,n:g-x}});
+  return`<div class="sh"><span class="sh-icon">💾</span><h2>Data &amp; Backup</h2></div>
+${dMsg?`<div class="alert ${dMsg.ok?'a-ok':'a-err'}">${dMsg.txt}</div>`:''}
+<div class="stats">${sc('Services',DB.income.length.toLocaleString(),'#c9a84c')}${sc('Total Income',fmt(tI),'#22c55e')}${sc('Unique Clients',allClients.length,'#fff')}${sc('Recurring',recurring.length,'#a78bfa','3+ visits')}${sc('Write-Offs',fmt(tW),'#22c55e')}${sc('Years',yrs.length||'—','#9ca3af')}</div>
+<div class="dcards">
+<div class="card"><div style="font-size:30px;margin-bottom:11px">⬇️</div><div class="fw8 mb14" style="font-size:15px">Export Backup</div><p class="muted mb16" style="font-size:12px;line-height:1.7">Download all your data as a <code>.json</code> file. Save to Google Drive or iCloud to keep data year-to-year.</p><button class="btn btn-p" onclick="expData()">⬇️ Download Backup</button></div>
+<div class="card"><div style="font-size:30px;margin-bottom:11px">⬆️</div><div class="fw8 mb14" style="font-size:15px">Restore Backup</div><p class="muted mb16" style="font-size:12px;line-height:1.7">Load a <code>.json</code> backup to restore all your data across any device or browser.</p><input type="file" id="imp-f" accept=".json,application/json" style="display:none"><button class="btn btn-g" onclick="document.getElementById('imp-f').click()">⬆️ Load Backup File</button></div>
+<div class="card" style="border-color:${cDel?'rgba(239,68,68,.4)':'#2a2a2a'}"><div style="font-size:30px;margin-bottom:11px">🗑️</div><div class="fw8 mb14" style="font-size:15px">Clear All Data</div><p class="muted mb16" style="font-size:12px;line-height:1.7">Wipe everything. <strong class="red">Export first!</strong></p>${!cDel?`<button class="btn btn-g" style="border-color:rgba(239,68,68,.4);color:#ef4444" onclick="cDel=true;draw()">🗑️ Clear All Data</button>`:`<p class="red fw8 mb14" style="font-size:13px">Sure? Cannot be undone.</p><div class="rbtns"><button class="btn btn-d" onclick="clrAll()">Yes, Delete Everything</button><button class="btn btn-g" onclick="cDel=false;draw()">Cancel</button></div>`}</div>
+</div>
+${yR.length>0?`<div class="card"><div class="fw8 mb16" style="font-size:15px">📅 Year-by-Year Summary</div><div class="twrap"><table><thead><tr><th>Year</th><th class="r">Services</th><th class="r">Gross Income</th><th class="r">Living Expenses</th><th class="r">Est. Net</th></tr></thead><tbody>${yR.map(({y,svcs,g,x,n})=>`<tr><td class="gold fw8">${y}</td><td class="r">${svcs.toLocaleString()}</td><td class="r green">${fmt(g)}</td><td class="r red">${fmt(x)}</td><td class="r fw8" style="color:${n>=0?'#22c55e':'#ef4444'}">${fmt(n)}</td></tr>`).join('')}</tbody></table></div></div>`:''}
+<div style="margin-top:18px;color:#374151;font-size:11px;line-height:1.8">💡 Export a backup at end of each month and Dec 31st — store in cloud so you can restore from any device.</div>`;
+}
+function bindData(){const fi=document.getElementById('imp-f');if(!fi)return;fi.addEventListener('change',e=>{const file=e.target.files[0];if(!file)return;const r=new FileReader();r.onload=ev=>{try{const snap=JSON.parse(ev.target.result);let n=0;const map={income:'bt_income',expenses:'bt_expenses',receipts:'bt_receipts',proj:'bt_proj',tax:'bt_tax',todos:'bt_todos'};Object.entries(map).forEach(([k,lk])=>{if(snap[lk]!==undefined){DB[k]=snap[lk];persist(k);n++}});if(!n)throw new Error('No data found.');flash('✅ Restored! '+n+' data sections loaded.',true)}catch(err){flash('❌ Import failed: '+err.message,false)}};r.readAsText(file);e.target.value=''})}
+function flash(txt,ok){dMsg={txt,ok};draw();setTimeout(()=>{dMsg=null;draw()},3800)}
+function expData(){const snap={_exportedAt:new Date().toISOString(),_v:1};const map={income:'bt_income',expenses:'bt_expenses',receipts:'bt_receipts',proj:'bt_proj',tax:'bt_tax',todos:'bt_todos'};Object.entries(map).forEach(([k,lk])=>{snap[lk]=DB[k]});const blob=new Blob([JSON.stringify(snap,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='BarberTrack_'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(url);flash('✅ Backup downloaded!',true)}
+function clrAll(){['income','expenses','receipts','proj','tax','todos'].forEach(k=>{DB[k]=k==='proj'?{ws:'',sp:'',tip:'',wp:'',goal:''}:k==='tax'?{income:'',writeoffs:'',status:'single'}:k==='todos'?{business:[],personal:[],daily:[]}:[];localStorage.removeItem('bt_'+k)});cDel=false;flash('All data cleared.',true)}
+
+/* ── TO-DO TAB ──────────────────────────────────── */
+function tdToday(){return DB.todos.daily.filter(t=>t.date===today())}
+function tdDone(){const t=tdToday();return t.filter(x=>x.done).length+'/'+t.length}
+function catStyle(cat){return cat==='business'?'background:rgba(201,168,76,.2);color:#c9a84c':'background:rgba(96,165,250,.2);color:#60a5fa'}
+
+function renderTodos(){
+  const todayStr=today();
+  const daily=DB.todos.daily.filter(t=>t.date===calDate);
+  const biz=DB.todos.business;
+  const per=DB.todos.personal;
+  const doneCount=daily.filter(t=>t.done).length;
+  const isToday=calDate===todayStr;
+
+  /* ── calendar ── */
+  const [cy,cm]=calMo.split('-').map(Number);
+  const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const DAYS=['Su','Mo','Tu','We','Th','Fr','Sa'];
+  const firstDow=new Date(cy,cm-1,1).getDay();
+  const daysInMo=new Date(cy,cm,0).getDate();
+  const taskDates=new Set([
+    ...DB.todos.daily.map(t=>t.date),
+    ...DB.todos.business.filter(t=>t.due&&!t.done).map(t=>t.due),
+    ...DB.todos.personal.filter(t=>t.due&&!t.done).map(t=>t.due)
+  ]);
+  const pm=cm===1?`${cy-1}-12`:`${cy}-${String(cm-1).padStart(2,'0')}`;
+  const nm=cm===12?`${cy+1}-01`:`${cy}-${String(cm+1).padStart(2,'0')}`;
+  let calCells='';
+  for(let i=0;i<firstDow;i++) calCells+=`<div></div>`;
+  for(let d=1;d<=daysInMo;d++){
+    const ds=`${cy}-${String(cm).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isTd=ds===todayStr, isSel=ds===calDate, hasTasks=taskDates.has(ds);
+    calCells+=`<div class="cal-day${isTd?' cal-today':''}${isSel?' cal-sel':''}" onclick="calDate='${ds}';draw()"><span>${d}</span>${hasTasks?`<span class="cal-dot"></span>`:''}</div>`;
+  }
+
+  /* ── slot html ── */
+  function slotHtml(idx){
+    const t=daily[idx];
+    if(!t) return `<div class="daily-slot" style="align-items:center;justify-content:center">
+      <div style="text-align:center">
+        <div style="font-size:26px;margin-bottom:8px">${idx===0?'💼':'🏠'}</div>
+        <div class="dim" style="font-size:12px;margin-bottom:10px">Slot ${idx+1} empty</div>
+        <button class="btn btn-g" style="font-size:12px;padding:6px 12px" onclick="startPick(${idx},null)">＋ Pick Task</button>
+      </div>
+    </div>`;
+    return `<div class="daily-slot ${t.done?'done-slot':'filled'}">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="slot-num">Task ${idx+1}</span>
+        <span class="slot-cat" style="${catStyle(t.cat)}">${t.cat==='business'?'💼 Business':'🏠 Personal'}</span>
+      </div>
+      <div class="slot-text" style="${t.done?'text-decoration:line-through;color:#6b7280':''}">  ${esc(t.text)}</div>
+      <div class="slot-actions">
+        <div class="chk${t.done?' checked':''}" onclick="toggleDaily('${t.id}')">${t.done?'✓':''}</div>
+        <span style="font-size:11px;color:#6b7280">${t.done?'Done! ✅':'Tap to complete'}</span>
+        <button class="del" style="margin-left:auto" onclick="removeDaily('${t.id}')">✕</button>
+      </div>
+    </div>`;
+  }
+
+  /* ── pick modal ── */
+  const allMaster=[...biz.map(t=>({...t,cat:'business'})),...per.map(t=>({...t,cat:'personal'}))]
+    .filter(t=>!daily.some(d=>d.sourceId===t.id))
+    .filter(t=>!pickCat||t.cat===pickCat);
+  const pickModal=picking!==false?`
+<div style="position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:60;display:flex;align-items:flex-end;justify-content:center" onclick="picking=false;pickCat=null;draw()">
+  <div style="background:#1a1a1a;border:1px solid #2a2a2a;border-radius:16px 16px 0 0;padding:20px;width:100%;max-width:560px;max-height:60vh;overflow-y:auto" onclick="event.stopPropagation()">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+      <div class="fw8" style="font-size:15px">${pickCat==='business'?'💼 Pick a Business Task':'Pick a Task'} → Slot ${picking+1}</div>
+      <button class="del" style="font-size:20px" onclick="picking=false;pickCat=null;draw()">✕</button>
+    </div>
+    ${allMaster.length===0
+      ?`<div class="empty" style="padding:20px"><div class="ei" style="font-size:30px">📋</div>No tasks in your lists yet.<br>Add some below first.</div>`
+      :`<div class="pick-list">${allMaster.map(t=>`
+        <div class="pick-item" onclick="pickTask('${t.id}','${t.cat}')">
+          <span class="slot-cat" style="${catStyle(t.cat)}">${t.cat==='business'?'💼':'🏠'}</span>
+          <span style="flex:1;font-size:13px;font-weight:600">${esc(t.text)}</span>
+          <span style="color:#c9a84c;font-size:12px">＋ Add</span>
+        </div>`).join('')}</div>`}
+  </div>
+</div>`:'' ;
+
+  /* ── due date badge ── */
+  function dueBadge(due){
+    if(!due) return '';
+    if(due<todayStr) return `<span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(239,68,68,.15);color:#ef4444;white-space:nowrap">⚠️ ${fmtDate(due)}</span>`;
+    if(due===todayStr) return `<span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(201,168,76,.18);color:#c9a84c;white-space:nowrap">📅 Due Today</span>`;
+    return `<span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(107,114,128,.15);color:#9ca3af;white-space:nowrap">📅 ${fmtDate(due)}</span>`;
+  }
+
+  /* ── master list ── */
+  function masterList(items,cat,label,icon){
+    const addId='td-add-'+cat, dueId='td-due-'+cat;
+    const dateLabel=isToday?'Today':fmtDate(calDate);
+    return`<div class="card mb14">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+        <div class="fw8" style="font-size:15px">${icon} ${label}</div>
+        <span class="badge" style="${catStyle(cat)}">${items.length} tasks</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:14px">
+        <input id="${addId}" type="text" placeholder="Add a new ${label.toLowerCase()} task..." style="width:100%;box-sizing:border-box">
+        <div style="display:flex;gap:8px;align-items:center">
+          <label style="font-size:11px;color:#9ca3af;white-space:nowrap;flex-shrink:0">Due by</label>
+          <input id="${dueId}" type="date" style="flex:1;font-size:12px;background:#0f0f0f;border:1px solid #2a2a2a;border-radius:8px;padding:7px 10px;color:#d1d5db;min-width:0">
+          <button class="btn btn-p" style="white-space:nowrap;flex-shrink:0" onclick="addTodo('${cat}')">＋ Add</button>
+        </div>
+      </div>
+      ${items.length===0
+        ?`<div style="text-align:center;padding:16px;color:#6b7280;font-size:13px">No ${label.toLowerCase()} tasks yet.</div>`
+        :items.map(t=>`<div class="todo-item${t.done?' done-item':''}">
+          <div class="chk${t.done?' checked':''}" onclick="toggleMaster('${cat}','${t.id}')">${t.done?'✓':''}</div>
+          <div style="flex:1;min-width:0">
+            <span class="ti-text">${esc(t.text)}</span>
+            ${t.due&&!t.done?`<div style="margin-top:4px">${dueBadge(t.due)}</div>`:''}
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
+            ${!daily.some(d=>d.sourceId===t.id)&&daily.length<2?`<button class="btn btn-g" style="font-size:11px;padding:4px 9px" onclick="addToDay('${t.id}','${cat}')">📌 ${dateLabel}</button>`:''}
+            <button class="del" onclick="delTodo('${cat}','${t.id}')">✕</button>
+          </div>
+        </div>`).join('')}
+      ${items.some(t=>t.done)?`<button class="btn btn-g" style="font-size:11px;margin-top:8px" onclick="clearDone('${cat}')">Clear Completed</button>`:''}</div>`;
+  }
+
+  const dateLabel=isToday?'Today':fmtDate(calDate);
+
+  return`<div class="sh"><span class="sh-icon">📅</span><h2>Schedule</h2></div>
+${pickModal}
+
+<div class="card mb14">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+    <button class="btn btn-g" style="padding:5px 14px;font-size:18px;line-height:1" onclick="calMo='${pm}';draw()">‹</button>
+    <div style="font-weight:700;font-size:15px">${MON[cm-1]} ${cy}</div>
+    <button class="btn btn-g" style="padding:5px 14px;font-size:18px;line-height:1" onclick="calMo='${nm}';draw()">›</button>
+  </div>
+  <div class="cal-grid">
+    ${DAYS.map(d=>`<div class="cal-hdr">${d}</div>`).join('')}
+    ${calCells}
+  </div>
+  ${!isToday?`<div style="text-align:center;margin-top:10px"><button class="btn btn-g" style="font-size:12px;padding:5px 14px" onclick="calDate='${todayStr}';calMo='${curMo()}';draw()">↩ Jump to Today</button></div>`:''}
+</div>
+
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+  <div class="fw8" style="font-size:14px">${dateLabel}'s Tasks</div>
+  <div style="font-size:12px;font-weight:700;color:${doneCount===daily.length&&daily.length>0?'#22c55e':'#c9a84c'}">${doneCount}/${daily.length} done</div>
+</div>
+<div class="daily-slots">${slotHtml(0)}${slotHtml(1)}</div>
+${doneCount===2&&daily.length===2?`<div class="alert a-ok" style="text-align:center;font-size:14px;font-weight:700">🎉 Both tasks knocked out!</div>`:''}
+${daily.length<2?`<div style="text-align:center;margin-top:10px"><button class="btn btn-p" onclick="startPick(${daily.length},null)">＋ Pick Task ${daily.length+1}</button></div>`:''}
+
+<div style="margin:18px 0 8px;border-top:1px solid #2a2a2a;padding-top:16px"></div>
+<div class="todo-tabs">
+  <button class="todo-tab${tdSect==='business'?' active':''}" onclick="tdSect='business';draw()">💼 Business</button>
+  <button class="todo-tab${tdSect==='personal'?' active':''}" onclick="tdSect='personal';draw()">🏠 Personal</button>
+</div>
+${tdSect==='business'?masterList(biz,'business','Business Tasks','💼'):masterList(per,'personal','Personal Tasks','🏠')}`;
+}
+
+function bindTodos(){
+  ['business','personal'].forEach(cat=>{
+    const inp=document.getElementById('td-add-'+cat);
+    if(inp)inp.addEventListener('keydown',e=>{if(e.key==='Enter')addTodo(cat)});
+  });
+}
+function addTodo(cat){
+  const inp=document.getElementById('td-add-'+cat);
+  const dueInp=document.getElementById('td-due-'+cat);
+  const text=(inp?.value||'').trim();
+  if(!text)return;
+  const due=dueInp?.value||'';
+  DB.todos[cat].push({id:uid(),text,done:false,due});
+  persist('todos');inp.value='';if(dueInp)dueInp.value='';draw();
+}
+function toggleMaster(cat,id){
+  const t=DB.todos[cat].find(x=>x.id===id);
+  if(t)t.done=!t.done;
+  persist('todos');draw();
+}
+function delTodo(cat,id){
+  DB.todos[cat]=DB.todos[cat].filter(x=>x.id!==id);
+  DB.todos.daily=DB.todos.daily.filter(x=>x.sourceId!==id);
+  persist('todos');draw();
+}
+function clearDone(cat){DB.todos[cat]=DB.todos[cat].filter(t=>!t.done);persist('todos');draw()}
+function addToDay(srcId,cat){
+  const dayTasks=DB.todos.daily.filter(t=>t.date===calDate);
+  if(dayTasks.length>=2)return;
+  const src=[...DB.todos.business,...DB.todos.personal].find(t=>t.id===srcId);
+  if(!src)return;
+  DB.todos.daily.push({id:uid(),sourceId:srcId,text:src.text,cat,done:false,date:calDate});
+  persist('todos');draw();
+}
+function startPick(slot,cat){picking=slot;pickCat=cat||null;draw()}
+function pickTask(srcId,cat){
+  const src=(cat==='business'?DB.todos.business:DB.todos.personal).find(t=>t.id===srcId);
+  if(!src)return;
+  if(DB.todos.daily.filter(t=>t.date===calDate).length>=2){picking=false;pickCat=null;draw();return;}
+  DB.todos.daily.push({id:uid(),sourceId:srcId,text:src.text,cat,done:false,date:calDate});
+  persist('todos');picking=false;pickCat=null;draw();
+}
+function toggleDaily(id){
+  const t=DB.todos.daily.find(x=>x.id===id);
+  if(t)t.done=!t.done;
+  persist('todos');draw();
+}
+function removeDaily(id){DB.todos.daily=DB.todos.daily.filter(x=>x.id!==id);persist('todos');draw()}
+
+/* ── DRAW ───────────────────────────────────────── */
+function draw(){const el=document.getElementById('content');const R={income:renderIncome,expenses:renderExpenses,receipts:renderReceipts,proj:renderProj,taxes:renderTaxes,todos:renderTodos,data:renderData};const B={income:bindIncome,expenses:bindExpenses,receipts:bindReceipts,proj:bindProj,taxes:bindTaxes,todos:bindTodos,data:bindData};el.innerHTML=R[tab]();B[tab]();el.scrollTop=0}
+buildNav();draw();
+</script>
+</body>
+</html>
